@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estoque de Farmácia</title>
+<meta name="description" content="Controle de estoque da farmácia da sua unidade: itens, lotes, validade, entradas, saídas e alertas de estoque baixo.">
+<meta name="theme-color" content="#0a3560">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --navy:#0a3560; --navy-dark:#07263f; --cyan:#0aa6c7; --orange:#f5820b; --orange-dark:#d96f04;
+    --bg:#f4f7fb; --card:#ffffff; --text:#1c2b3a; --muted:#5b6b7c;
+    --border:#d7e1ec; --ok:#137547; --ok-bg:#e7f4ec; --err:#b3261e; --err-bg:#fdecea;
+    --warn:#8a5a00; --warn-bg:#fff3d6; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.45}
+  header{background:linear-gradient(135deg,var(--navy-dark),var(--navy) 60%,#0b5a7d);color:#fff;
+         padding:14px 16px;display:flex;align-items:center;gap:12px}
+  header img{width:52px;height:52px;border-radius:50%;background:#fff;padding:2px;object-fit:cover}
+  header .brand{font-size:1.3rem;font-weight:800;letter-spacing:.01em;line-height:1.1}
+  header .brand span{color:var(--orange)}
+  header .subtitle{font-size:.92rem;opacity:.88}
+  header .spacer{flex:1}
+  header .who{font-size:.88rem;text-align:right;opacity:.95;max-width:45%}
+  main{max-width:980px;margin:0 auto;padding:18px 14px 48px}
+  main.narrow{max-width:560px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+        padding:20px 18px;margin:0 0 16px;box-shadow:0 1px 3px rgba(10,53,96,.06)}
+  h1{font-size:1.45rem;margin:.1em 0 .4em;color:var(--navy)}
+  h2{font-size:1.15rem;margin:.1em 0 .6em;color:var(--navy)}
+  p{margin:.5em 0}
+  .muted{color:var(--muted)}
+  .small{font-size:.9rem}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  input[type=text],input[type=email],input[type=password],input[type=date],
+  input[type=number],input[type=search],select,textarea{
+    width:100%;font-size:1.02rem;padding:11px;border:1.5px solid var(--border);
+    border-radius:10px;background:#fff;color:var(--text);font-family:inherit}
+  textarea{min-height:64px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(10,166,199,.35);border-color:var(--cyan)}
+  .code-input{font-size:1.25rem!important;text-align:center;letter-spacing:.05em;
+    font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+  button,.btn{display:inline-block;border:0;border-radius:10px;cursor:pointer;
+    font-size:1rem;font-weight:700;padding:11px 18px;text-decoration:none;text-align:center}
+  .btn-primary{background:var(--orange);color:#fff}
+  .btn-primary:hover{background:var(--orange-dark)}
+  .btn-block{width:100%}
+  .btn-navy{background:var(--navy);color:#fff}
+  .btn-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+  .btn-danger{background:#fff;color:var(--err);border:1.5px solid #f0c4c0;padding:7px 12px;font-size:.92rem}
+  .btn-small{padding:7px 12px;font-size:.92rem}
+  button:disabled{opacity:.55;cursor:wait}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .row>*{flex:1;min-width:150px}
+  .row>.shrink{flex:0 0 auto;min-width:0}
+  .alert{border-radius:10px;padding:13px 15px;margin:14px 0;font-size:1rem}
+  .alert-error{background:var(--err-bg);color:var(--err);border:1px solid #f0c4c0}
+  .alert-ok{background:var(--ok-bg);color:var(--ok);border:1px solid #bfe3cf}
+  .alert-info{background:#eaf6fa;color:var(--navy);border:1px solid #bfe3ef}
+  .alert-warn{background:var(--warn-bg);color:var(--warn);border:1px solid #ecd9a0}
+  .hidden{display:none!important}
+  .center{text-align:center}
+  nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  nav.tabs button{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+  nav.tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+  .stat{background:var(--bg);border:1px solid var(--border);border-radius:12px;
+    padding:14px 10px;text-align:center}
+  .stat b{display:block;font-size:1.9rem;color:var(--navy);line-height:1.1}
+  .stat span{font-size:.83rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+  .stat.danger b{color:var(--err)} .stat.warn b{color:var(--warn)} .stat.ok b{color:var(--ok)}
+  .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
+  th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;font-size:.95rem;vertical-align:top}
+  th{background:var(--navy);color:#fff;font-size:.85rem;text-transform:uppercase;letter-spacing:.03em}
+  tr.row-vencido td{background:var(--err-bg)}
+  tr.row-vencendo td{background:var(--warn-bg)}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700;white-space:nowrap}
+  .pill-ok{background:var(--ok-bg);color:var(--ok)}
+  .pill-baixo{background:var(--warn-bg);color:var(--warn)}
+  .pill-zerado,.pill-vencido{background:var(--err-bg);color:var(--err)}
+  .pill-vencendo{background:var(--warn-bg);color:var(--warn)}
+  .pill-entrada{background:var(--ok-bg);color:var(--ok)}
+  .pill-saida{background:#fdecea;color:var(--err)}
+  .pill-admin{background:#eaf6fa;color:var(--navy)}
+  .pill-user{background:#eceff3;color:var(--muted)}
+  .list-item{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .list-item:last-child{border-bottom:0}
+  .list-item .grow{flex:1;min-width:180px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  footer{max-width:980px;margin:0 auto;padding:0 14px 30px;color:var(--muted);
+    font-size:.88rem;text-align:center}
+  .spinner{display:inline-block;width:20px;height:20px;border:3px solid var(--border);
+    border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite;
+    vertical-align:-4px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .seg{display:flex;gap:8px;margin:6px 0 2px}
+  .seg button{flex:1;background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+  .seg button.active-entrada{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .seg button.active-saida{background:var(--err);color:#fff;border-color:var(--err)}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.svg" alt="Estoque de Farmácia">
+  <div>
+    <div class="brand">Estoque de <span>Farmácia</span></div>
+    <div class="subtitle">Itens, lotes, validade e movimentações</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="who hidden" id="header-who"></div>
+</header>
+
+<main id="main" class="narrow">
+
+  <!-- Ativação (primeiro acesso) e login -->
+  <section id="view-auth">
+    <div class="card" id="auth-loading">
+      <p><span class="spinner"></span>Conectando ao servidor…</p>
+      <p class="muted small">Na primeira vez do dia pode levar até um minuto. Aguarde, por favor.</p>
+    </div>
+
+    <div class="card hidden" id="auth-activation">
+      <h1>Ative o sistema</h1>
+      <p class="muted">No <strong>primeiro acesso</strong>, informe o código de licença
+      da unidade (começa com <strong>FARM-</strong>). Você vai criar a unidade e o
+      usuário administrador; depois, toda a equipe entra com e-mail e senha.</p>
+      <form id="activation-form">
+        <label for="activation-code">Código de ativação</label>
+        <input id="activation-code" class="code-input" type="text" autocomplete="off"
+               placeholder="FARM-XXXX-XXXX-XXXX" maxlength="19" required>
+        <label for="activation-unit">Nome da unidade</label>
+        <input id="activation-unit" type="text" maxlength="160" required
+               placeholder="Ex.: UBS Centro — Farmácia">
+        <label for="activation-admin-name">Seu nome (administrador)</label>
+        <input id="activation-admin-name" type="text" maxlength="120" autocomplete="name" required>
+        <label for="activation-admin-email">Seu e-mail (será seu login)</label>
+        <input id="activation-admin-email" type="email" maxlength="160" autocomplete="email" required>
+        <label for="activation-admin-password">Crie uma senha (mínimo 8 caracteres)</label>
+        <input id="activation-admin-password" type="password" minlength="8" maxlength="128"
+               autocomplete="new-password" required>
+        <div class="alert alert-error hidden" id="activation-error" role="alert"></div>
+        <p style="margin-top:18px">
+          <button class="btn-primary btn-block" id="activation-submit" type="submit">Criar unidade e entrar</button>
+        </p>
+      </form>
+      <p class="center"><button class="btn-ghost" id="goto-login" type="button">Já tenho usuário e senha</button></p>
+    </div>
+
+    <div class="card hidden" id="auth-login">
+      <h1>Entrar</h1>
+      <p class="muted">Entre com o e-mail e a senha cadastrados pelo administrador da unidade.</p>
+      <div class="alert alert-warn hidden" id="license-alert" role="alert"></div>
+      <form id="login-form">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" type="email" maxlength="160" autocomplete="email" required>
+        <label for="login-password">Senha</label>
+        <input id="login-password" type="password" maxlength="128" autocomplete="current-password" required>
+        <div class="alert alert-error hidden" id="login-error" role="alert"></div>
+        <p style="margin-top:18px">
+          <button class="btn-primary btn-block" id="login-submit" type="submit">Entrar</button>
+        </p>
+      </form>
+      <p class="center"><button class="btn-ghost" id="goto-activation" type="button">Primeiro acesso com código FARM</button></p>
+    </div>
+  </section>
+
+  <!-- Sistema (equipe logada) -->
+  <section id="view-app" class="hidden">
+    <div class="alert alert-error hidden" id="app-error" role="alert"></div>
+    <div class="alert alert-ok hidden" id="app-ok" role="status"></div>
+    <div class="alert alert-warn hidden" id="license-warn" role="alert"></div>
+    <nav class="tabs">
+      <button type="button" data-tab="dashboard" class="active">Dashboard</button>
+      <button type="button" data-tab="items">Itens</button>
+      <button type="button" data-tab="movements">Movimentações</button>
+      <button type="button" data-tab="users" id="tab-btn-users" class="hidden">Usuários</button>
+      <button type="button" data-tab="account">Conta</button>
+    </nav>
+
+    <!-- Dashboard -->
+    <div id="tab-dashboard">
+      <div class="card">
+        <h2>Resumo do estoque</h2>
+        <div id="dashboard-loading"><p><span class="spinner"></span>Carregando…</p></div>
+        <div class="stat-grid hidden" id="dashboard-stats"></div>
+        <p class="muted small" id="dashboard-license"></p>
+      </div>
+      <div class="card hidden" id="dashboard-low-card">
+        <h2>⚠️ Estoque baixo</h2>
+        <div id="dashboard-low"></div>
+      </div>
+      <div class="card hidden" id="dashboard-expiring-card">
+        <h2>⏳ Lotes vencendo / vencidos</h2>
+        <div id="dashboard-expiring"></div>
+      </div>
+    </div>
+
+    <!-- Itens -->
+    <div id="tab-items" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div><h2 style="margin:0">Itens do estoque</h2></div>
+          <div class="shrink"><button class="btn-primary" id="item-new" type="button">+ Novo item</button></div>
+        </div>
+        <label for="items-search">Buscar por código ou descrição</label>
+        <input id="items-search" type="search" placeholder="Ex.: dipirona, 001…" autocomplete="off">
+        <div id="items-loading"><p style="margin-top:14px"><span class="spinner"></span>Carregando itens…</p></div>
+        <div id="items-list" style="margin-top:14px"></div>
+      </div>
+      <div class="card hidden" id="item-form-card">
+        <h2 id="item-form-title">Novo item</h2>
+        <form id="item-form">
+          <div class="row">
+            <div>
+              <label for="item-code">Código</label>
+              <input id="item-code" type="text" maxlength="60" required placeholder="Ex.: MED-001">
+            </div>
+            <div>
+              <label for="item-unit">Unidade</label>
+              <input id="item-unit" type="text" maxlength="30" required placeholder="Ex.: comprimido, frasco, caixa">
+            </div>
+          </div>
+          <label for="item-description">Descrição</label>
+          <input id="item-description" type="text" maxlength="200" required
+                 placeholder="Ex.: Dipirona 500 mg">
+          <label for="item-min-stock">Estoque mínimo (alerta abaixo disso)</label>
+          <input id="item-min-stock" type="text" inputmode="decimal" required placeholder="Ex.: 50">
+          <div class="alert alert-error hidden" id="item-form-error" role="alert"></div>
+          <p style="margin-top:18px" class="actions">
+            <button class="btn-primary" id="item-submit" type="submit">Salvar item</button>
+            <button class="btn-ghost" id="item-form-cancel" type="button">Cancelar</button>
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Lotes de um item -->
+    <div id="tab-lots" class="hidden">
+      <div class="card">
+        <p><button class="btn-ghost btn-small" id="lots-back" type="button">← Voltar aos itens</button></p>
+        <h2 id="lots-title">Lotes</h2>
+        <p class="muted small" id="lots-subtitle"></p>
+        <div id="lots-loading"><p><span class="spinner"></span>Carregando lotes…</p></div>
+        <div id="lots-list"></div>
+        <p class="muted small">Lote <strong>vencido</strong> aparece em vermelho; vencendo em
+        <strong>60 dias ou menos</strong>, em amarelo. Use primeiro o lote que vence antes.</p>
+      </div>
+      <div class="card">
+        <h2 id="lot-form-title">Novo lote</h2>
+        <form id="lot-form">
+          <div class="row">
+            <div>
+              <label for="lot-code">Código do lote</label>
+              <input id="lot-code" type="text" maxlength="60" required placeholder="Ex.: L2026A">
+            </div>
+            <div>
+              <label for="lot-expires">Validade</label>
+              <input id="lot-expires" type="date" required>
+            </div>
+            <div>
+              <label for="lot-quantity" id="lot-quantity-label">Quantidade inicial</label>
+              <input id="lot-quantity" type="text" inputmode="decimal" required placeholder="Ex.: 200">
+            </div>
+          </div>
+          <div class="alert alert-error hidden" id="lot-form-error" role="alert"></div>
+          <p style="margin-top:18px" class="actions">
+            <button class="btn-primary" id="lot-submit" type="submit">Salvar lote</button>
+            <button class="btn-ghost hidden" id="lot-form-cancel" type="button">Cancelar edição</button>
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Movimentações -->
+    <div id="tab-movements" class="hidden">
+      <div class="card">
+        <h2>Lançar entrada ou saída</h2>
+        <form id="movement-form">
+          <label>Tipo</label>
+          <div class="seg">
+            <button type="button" id="movement-type-entrada" class="active-entrada">⬇ Entrada</button>
+            <button type="button" id="movement-type-saida">⬆ Saída</button>
+          </div>
+          <label for="movement-item">Item</label>
+          <select id="movement-item" required></select>
+          <label for="movement-lot">Lote</label>
+          <select id="movement-lot" required></select>
+          <p class="muted small" id="movement-lot-hint"></p>
+          <div class="row">
+            <div>
+              <label for="movement-quantity">Quantidade</label>
+              <input id="movement-quantity" type="text" inputmode="decimal" required placeholder="Ex.: 20">
+            </div>
+            <div>
+              <label for="movement-date">Data</label>
+              <input id="movement-date" type="date" required>
+            </div>
+          </div>
+          <label for="movement-note">Observação (opcional)</label>
+          <input id="movement-note" type="text" maxlength="200"
+                 placeholder="Ex.: reposição, dispensação, perda…">
+          <p class="muted small">Não lance nome de paciente aqui — só o motivo do movimento.</p>
+          <div class="alert alert-error hidden" id="movement-form-error" role="alert"></div>
+          <p style="margin-top:18px">
+            <button class="btn-primary btn-block" id="movement-submit" type="submit">Lançar movimentação</button>
+          </p>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Histórico</h2>
+        <div id="movements-loading"><p><span class="spinner"></span>Carregando histórico…</p></div>
+        <div id="movements-list"></div>
+        <p class="muted small">Lançou errado? Use <strong>Estornar</strong> no lançamento para
+        corrigir o saldo e lance de novo do jeito certo.</p>
+      </div>
+    </div>
+
+    <!-- Usuários (administrador) -->
+    <div id="tab-users" class="hidden">
+      <div class="card">
+        <h2>Equipe da unidade</h2>
+        <div id="users-loading"><p><span class="spinner"></span>Carregando usuários…</p></div>
+        <div id="users-list"></div>
+      </div>
+      <div class="card">
+        <h2>Novo usuário</h2>
+        <form id="user-form">
+          <label for="user-name">Nome</label>
+          <input id="user-name" type="text" maxlength="120" required>
+          <div class="row">
+            <div>
+              <label for="user-email">E-mail (login)</label>
+              <input id="user-email" type="email" maxlength="160" required>
+            </div>
+            <div>
+              <label for="user-role">Tipo</label>
+              <select id="user-role">
+                <option value="user">Usuário</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+          </div>
+          <label for="user-password">Senha inicial (mínimo 8 caracteres)</label>
+          <input id="user-password" type="password" minlength="8" maxlength="128" required>
+          <div class="alert alert-error hidden" id="user-form-error" role="alert"></div>
+          <p style="margin-top:18px">
+            <button class="btn-primary" id="user-submit" type="submit">Cadastrar usuário</button>
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Conta -->
+    <div id="tab-account" class="hidden">
+      <div class="card">
+        <h2>Minha conta</h2>
+        <div id="account-info"></div>
+      </div>
+      <div class="card">
+        <h2>Exportar</h2>
+        <p class="muted">Baixe o estoque em <strong>CSV</strong> — abre direto no Excel
+        (itens, lotes, validades e saldos).</p>
+        <div class="alert alert-error hidden" id="export-error" role="alert"></div>
+        <p><button class="btn-navy" id="export-csv" type="button">⬇ Exportar CSV / Excel</button></p>
+      </div>
+      <div class="card">
+        <h2>Instalar no celular</h2>
+        <p class="muted">No Chrome (Android): menu <strong>⋮ → Adicionar à tela inicial</strong>.
+        No iPhone (Safari): <strong>Compartilhar → Adicionar à Tela de Início</strong>.
+        O sistema vira um aplicativo na tela do aparelho.</p>
+        <p style="margin-top:18px"><button class="btn-danger" id="logout" type="button">Sair</button></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Estoque de Farmácia — controle de estoque da unidade. Nenhum dado de paciente é lançado neste sistema.</footer>
+
+<script>
+"use strict";
+/*PURE-START*/
+// Funções puras (testadas fora do navegador): formatação pt-BR, status de
+// validade/estoque, parse de quantidade e leitura flexível das respostas.
+function pad2(n) { return String(n).padStart(2, "0"); }
+function toISODate(date) {
+  return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+}
+function formatDateBR(dateOnly) {
+  if (!dateOnly) return "-";
+  var parts = String(dateOnly).slice(0, 10).split("-");
+  if (parts.length !== 3) return String(dateOnly);
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
+}
+function formatDateTimeBR(iso) {
+  if (!iso) return "-";
+  var date = new Date(iso);
+  if (isNaN(date.getTime())) return String(iso);
+  return date.toLocaleString("pt-BR", { timeZone: "America/Fortaleza" });
+}
+function daysUntil(dateOnly, todayISO) {
+  if (!dateOnly || !todayISO) return null;
+  var a = String(dateOnly).slice(0, 10).split("-").map(Number);
+  var b = String(todayISO).slice(0, 10).split("-").map(Number);
+  if (a.length !== 3 || b.length !== 3 || a.some(isNaN) || b.some(isNaN)) return null;
+  var ms = Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2]);
+  return Math.round(ms / 86400000);
+}
+function expiryStatus(expiresAt, todayISO) {
+  var days = daysUntil(expiresAt, todayISO);
+  if (days === null) return { key: "sem-validade", label: "Sem validade", days: null };
+  if (days < 0) return { key: "vencido", label: "VENCIDO há " + Math.abs(days) + (Math.abs(days) === 1 ? " dia" : " dias"), days: days };
+  if (days === 0) return { key: "vencendo", label: "Vence hoje", days: days };
+  if (days <= 60) return { key: "vencendo", label: "Vence em " + days + (days === 1 ? " dia" : " dias"), days: days };
+  return { key: "ok", label: "Vence em " + days + " dias", days: days };
+}
+function stockStatus(balance, minStock) {
+  var bal = Number(balance) || 0;
+  var min = Number(minStock) || 0;
+  if (bal <= 0) return { key: "zerado", label: "ZERADO" };
+  if (min > 0 && bal <= min) return { key: "baixo", label: "BAIXO" };
+  return { key: "ok", label: "OK" };
+}
+function formatQty(value) {
+  var n = Number(value);
+  if (isNaN(n)) return "0";
+  return n.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+}
+function parseQtyInput(text) {
+  if (text === null || text === undefined) return NaN;
+  var clean = String(text).trim().replace(/\s/g, "");
+  if (!clean) return NaN;
+  // Aceita "1.000,5" (pt-BR) e "1000.5".
+  if (clean.indexOf(",") !== -1) clean = clean.replace(/\./g, "").replace(",", ".");
+  var n = Number(clean);
+  return isNaN(n) ? NaN : n;
+}
+function normalizeCode(text) {
+  return String(text || "").trim().toUpperCase().replace(/\s/g, "");
+}
+function isFarmCode(text) {
+  return /^FARM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizeCode(text));
+}
+function movementLabel(type) {
+  return type === "saida" ? "Saída" : "Entrada";
+}
+function roleLabel(role) {
+  return role === "admin" ? "Administrador" : "Usuário";
+}
+function licenseStatus(expiresAt, todayISO) {
+  var days = daysUntil(expiresAt, todayISO);
+  if (days === null) return { key: "desconhecida", label: "Validade da licença não informada.", days: null };
+  if (days < 0) return { key: "expirada", label: "Licença expirada em " + formatDateBR(expiresAt) + ".", days: days };
+  if (days <= 30) return { key: "vencendo", label: "Licença vence em " + days + (days === 1 ? " dia" : " dias") + " (" + formatDateBR(expiresAt) + "). Renove para não parar.", days: days };
+  return { key: "ok", label: "Licença válida até " + formatDateBR(expiresAt) + ".", days: days };
+}
+function isLicenseError(status, message) {
+  return (status === 401 || status === 403) &&
+    /licen|expir|revog|bloque|vencid|suspens/i.test(String(message || ""));
+}
+function asArray(data, keys) {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object") {
+    for (var i = 0; i < keys.length; i++) {
+      if (Array.isArray(data[keys[i]])) return data[keys[i]];
+    }
+  }
+  return [];
+}
+function firstNumber(obj, keys) {
+  if (!obj) return 0;
+  for (var i = 0; i < keys.length; i++) {
+    if (obj[keys[i]] !== null && obj[keys[i]] !== undefined && !isNaN(Number(obj[keys[i]]))) {
+      return Number(obj[keys[i]]);
+    }
+  }
+  return 0;
+}
+function itemBalance(item) {
+  return firstNumber(item, ["balance", "stock", "totalQuantity", "quantity", "saldo"]);
+}
+function lotBalance(lot) {
+  return firstNumber(lot, ["balance", "quantity", "stock", "saldo"]);
+}
+function filterItems(items, query) {
+  var q = String(query || "").trim().toLowerCase();
+  if (!q) return items.slice();
+  return items.filter(function (item) {
+    return String(item.code || "").toLowerCase().indexOf(q) !== -1 ||
+      String(item.description || "").toLowerCase().indexOf(q) !== -1;
+  });
+}
+function sortLotsByExpiry(lots) {
+  return lots.slice().sort(function (a, b) {
+    return String(a.expiresAt || "9999-12-31").localeCompare(String(b.expiresAt || "9999-12-31"));
+  });
+}
+function escapeHtml(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+/*PURE-END*/
+
+var DEFAULT_API_BASE = "https://prevtech-license-server.onrender.com";
+var TOKEN_KEY = "estoque-farmacia-token";
+var API_KEY = "estoque-farmacia-api";
+var API_PREFIX = "/v1/farmacia";
+
+// Para teste local contra um servidor na sua máquina, abra a página com
+// ?api=http://localhost:3333 (fica salvo no aparelho). Sem isso, usa o
+// servidor oficial. Ver README.
+function apiBase() {
+  try {
+    var params = new URLSearchParams(location.search);
+    var fromUrl = params.get("api");
+    if (fromUrl && /^https?:\/\//.test(fromUrl)) {
+      localStorage.setItem(API_KEY, fromUrl.replace(/\/+$/, ""));
+    }
+    return localStorage.getItem(API_KEY) || DEFAULT_API_BASE;
+  } catch (e) {
+    return DEFAULT_API_BASE;
+  }
+}
+
+var state = {
+  token: null,
+  user: null,
+  unit: null,
+  licenseExpiresAt: null,
+  items: [],
+  editingItemId: null,
+  lotsItem: null,
+  lots: [],
+  editingLotId: null,
+  movementType: "entrada",
+  movementLots: []
+};
+
+function $(id) { return document.getElementById(id); }
+function show(id) { $(id).classList.remove("hidden"); }
+function hide(id) { $(id).classList.add("hidden"); }
+function showError(id, message) {
+  var el = $(id);
+  el.textContent = message;
+  el.classList.remove("hidden");
+}
+function hideError(id) { $(id).classList.add("hidden"); }
+function todayISO() { return toISODate(new Date()); }
+
+function setBusy(buttonId, busy, busyText) {
+  var button = $(buttonId);
+  if (!button) return;
+  if (busy) {
+    button.dataset.originalText = button.textContent;
+    button.textContent = busyText || "Aguarde…";
+    button.disabled = true;
+  } else {
+    button.textContent = button.dataset.originalText || button.textContent;
+    button.disabled = false;
+  }
+}
+
+function appMessage(message, isError) {
+  if (isError) {
+    hide("app-ok");
+    showError("app-error", message);
+  } else {
+    hide("app-error");
+    var el = $("app-ok");
+    el.textContent = message;
+    el.classList.remove("hidden");
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function api(path, options) {
+  options = options || {};
+  var headers = { "content-type": "application/json" };
+  if (state.token) headers["authorization"] = "Bearer " + state.token;
+  var response;
+  try {
+    response = await fetch(apiBase() + API_PREFIX + path, {
+      method: options.method || "GET",
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined
+    });
+  } catch (e) {
+    throw new Error("Não foi possível conectar ao servidor. Confira sua internet e tente de novo.");
+  }
+  var data = null;
+  try { data = await response.json(); } catch (e) { /* resposta sem JSON */ }
+  if (!response.ok) {
+    // Contrato: erros {error:"..."} em pt-BR (message aceito por segurança).
+    var message = (data && (data.error || data.message)) || "Algo deu errado. Tente de novo.";
+    var error = new Error(message);
+    error.status = response.status;
+    if (state.token && path.indexOf("/login") === -1 && path.indexOf("/activate") === -1) {
+      if (isLicenseError(response.status, message)) {
+        logout("license", message);
+      } else if (response.status === 401) {
+        logout("session");
+      }
+    }
+    throw error;
+  }
+  return data;
+}
+
+function saveSession(data) {
+  state.token = data.token;
+  state.user = data.user;
+  state.unit = data.unit;
+  state.licenseExpiresAt = data.licenseExpiresAt || null;
+  try { localStorage.setItem(TOKEN_KEY, data.token); } catch (e) { /* sem armazenamento */ }
+}
+
+function logout(reason, licenseMessage) {
+  state.token = null;
+  state.user = null;
+  state.unit = null;
+  state.licenseExpiresAt = null;
+  state.items = [];
+  state.lots = [];
+  state.lotsItem = null;
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ok */ }
+  $("header-who").classList.add("hidden");
+  hide("view-app");
+  show("view-auth");
+  $("main").classList.add("narrow");
+  hide("auth-loading");
+  hide("auth-activation");
+  show("auth-login");
+  hideError("login-error");
+  if (reason === "license") {
+    showError("license-alert",
+      "⚠️ " + (licenseMessage || "Sua licença expirou ou foi bloqueada.") +
+      " O acesso fica fechado até a renovação. Fale com quem vendeu o sistema para renovar o código FARM da unidade.");
+  } else {
+    hideError("license-alert");
+    if (reason === "session") showError("login-error", "Sua sessão terminou. Entre novamente.");
+  }
+}
+
+function renderLicenseWarn() {
+  var status = licenseStatus(state.licenseExpiresAt, todayISO());
+  if (status.key === "vencendo" || status.key === "expirada") {
+    showError("license-warn", "⚠️ " + status.label);
+  } else {
+    hideError("license-warn");
+  }
+  $("dashboard-license").textContent = status.label;
+}
+
+function enterApp() {
+  hide("view-auth");
+  show("view-app");
+  $("main").classList.remove("narrow");
+  var who = $("header-who");
+  who.innerHTML = "<strong>" + escapeHtml(state.unit ? state.unit.name : "") + "</strong><br>" +
+    escapeHtml(state.user.name) + (state.user.role === "admin" ? " (administrador)" : "");
+  who.classList.remove("hidden");
+  if (state.user.role === "admin") show("tab-btn-users"); else hide("tab-btn-users");
+  renderLicenseWarn();
+  renderAccount();
+  switchTab("dashboard");
+}
+
+function switchTab(tab) {
+  ["dashboard", "items", "movements", "users", "account"].forEach(function (name) {
+    $("tab-" + name).classList.toggle("hidden", name !== tab);
+  });
+  hide("tab-lots");
+  document.querySelectorAll("nav.tabs button").forEach(function (button) {
+    button.classList.toggle("active", button.dataset.tab === tab);
+  });
+  if (tab === "dashboard") loadDashboard();
+  if (tab === "items") loadItems();
+  if (tab === "movements") loadMovementsTab();
+  if (tab === "users") loadUsers();
+}
+
+/* ---------------- Dashboard ---------------- */
+async function loadDashboard() {
+  show("dashboard-loading");
+  try {
+    var d = await api("/dashboard");
+    var stats = [
+      { value: d.totalItems, label: "Itens", cls: "" },
+      { value: d.criticalItems, label: "Estoque crítico", cls: Number(d.criticalItems) > 0 ? "warn" : "ok" },
+      { value: d.expiringLots, label: "Lotes vencendo", cls: Number(d.expiringLots) > 0 ? "warn" : "ok" },
+      { value: d.expiredLots, label: "Lotes vencidos", cls: Number(d.expiredLots) > 0 ? "danger" : "ok" },
+      { value: d.movementsToday, label: "Movimentos hoje", cls: "" },
+      { value: d.entries7d, label: "Entradas (7 dias)", cls: "ok" },
+      { value: d.exits7d, label: "Saídas (7 dias)", cls: "" }
+    ];
+    $("dashboard-stats").innerHTML = stats.map(function (s) {
+      return '<div class="stat ' + s.cls + '"><b>' + formatQty(s.value || 0) + "</b><span>" +
+        escapeHtml(s.label) + "</span></div>";
+    }).join("");
+    show("dashboard-stats");
+
+    var low = asArray(d.lowStock, []);
+    if (low.length) {
+      $("dashboard-low").innerHTML = low.map(function (item) {
+        var st = stockStatus(itemBalance(item), item.minStock);
+        return '<div class="list-item"><div class="grow"><strong>' +
+          escapeHtml(item.description || item.code || "Item") + "</strong>" +
+          (item.code ? ' <span class="muted small">(' + escapeHtml(item.code) + ")</span>" : "") +
+          '<br><span class="muted small">Saldo ' + formatQty(itemBalance(item)) +
+          (item.unit ? " " + escapeHtml(item.unit) : "") +
+          " · mínimo " + formatQty(item.minStock || 0) + "</span></div>" +
+          '<span class="pill pill-' + st.key + '">' + st.label + "</span></div>";
+      }).join("");
+      show("dashboard-low-card");
+    } else {
+      hide("dashboard-low-card");
+    }
+
+    var expiring = asArray(d.expiring, []);
+    if (expiring.length) {
+      $("dashboard-expiring").innerHTML = sortLotsByExpiry(expiring).map(function (lot) {
+        var st = expiryStatus(lot.expiresAt, todayISO());
+        var name = lot.itemDescription || lot.description || lot.itemCode || "Item";
+        return '<div class="list-item"><div class="grow"><strong>' + escapeHtml(name) + "</strong>" +
+          '<br><span class="muted small">Lote ' + escapeHtml(lot.lotCode || "-") +
+          " · validade " + formatDateBR(lot.expiresAt) +
+          " · saldo " + formatQty(lotBalance(lot)) + "</span></div>" +
+          '<span class="pill pill-' + st.key + '">' + escapeHtml(st.label) + "</span></div>";
+      }).join("");
+      show("dashboard-expiring-card");
+    } else {
+      hide("dashboard-expiring-card");
+    }
+    renderLicenseWarn();
+  } catch (e) {
+    if (state.token) appMessage(e.message, true);
+  } finally {
+    hide("dashboard-loading");
+  }
+}
+
+/* ---------------- Itens ---------------- */
+async function loadItems() {
+  show("items-loading");
+  try {
+    var data = await api("/items");
+    state.items = asArray(data, ["items"]);
+    renderItems();
+  } catch (e) {
+    if (state.token) appMessage(e.message, true);
+  } finally {
+    hide("items-loading");
+  }
+}
+
+function renderItems() {
+  var items = filterItems(state.items, $("items-search").value);
+  if (!state.items.length) {
+    $("items-list").innerHTML = '<p class="muted">Nenhum item cadastrado ainda. Toque em <strong>+ Novo item</strong> para começar.</p>';
+    return;
+  }
+  if (!items.length) {
+    $("items-list").innerHTML = '<p class="muted">Nenhum item encontrado nessa busca.</p>';
+    return;
+  }
+  $("items-list").innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+    "<th>Item</th><th>Saldo</th><th>Mínimo</th><th>Status</th><th>Ações</th>" +
+    "</tr></thead><tbody>" + items.map(function (item) {
+      var bal = itemBalance(item);
+      var st = stockStatus(bal, item.minStock);
+      return "<tr><td><strong>" + escapeHtml(item.description) + "</strong><br>" +
+        '<span class="muted small">' + escapeHtml(item.code) + " · " + escapeHtml(item.unit) + "</span></td>" +
+        "<td><strong>" + formatQty(bal) + "</strong></td>" +
+        "<td>" + formatQty(item.minStock || 0) + "</td>" +
+        '<td><span class="pill pill-' + st.key + '">' + st.label + "</span></td>" +
+        '<td><div class="actions">' +
+        '<button class="btn-navy btn-small" type="button" data-lots="' + escapeHtml(item.id) + '">Lotes</button>' +
+        '<button class="btn-ghost btn-small" type="button" data-edit-item="' + escapeHtml(item.id) + '">Editar</button>' +
+        '<button class="btn-danger" type="button" data-delete-item="' + escapeHtml(item.id) + '">Excluir</button>' +
+        "</div></td></tr>";
+    }).join("") + "</tbody></table></div>";
+  $("items-list").querySelectorAll("[data-lots]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openLots(btn.dataset.lots); });
+  });
+  $("items-list").querySelectorAll("[data-edit-item]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openItemForm(btn.dataset.editItem); });
+  });
+  $("items-list").querySelectorAll("[data-delete-item]").forEach(function (btn) {
+    btn.addEventListener("click", function () { deleteItem(btn.dataset.deleteItem); });
+  });
+}
+
+function findItem(id) {
+  return state.items.find(function (item) { return String(item.id) === String(id); }) || null;
+}
+
+function openItemForm(id) {
+  var item = id ? findItem(id) : null;
+  state.editingItemId = item ? item.id : null;
+  $("item-form-title").textContent = item ? "Editar item" : "Novo item";
+  $("item-code").value = item ? item.code || "" : "";
+  $("item-description").value = item ? item.description || "" : "";
+  $("item-unit").value = item ? item.unit || "" : "";
+  $("item-min-stock").value = item ? formatQty(item.minStock || 0) : "";
+  hideError("item-form-error");
+  show("item-form-card");
+  $("item-form-card").scrollIntoView({ behavior: "smooth" });
+  $("item-code").focus();
+}
+
+async function submitItemForm(event) {
+  event.preventDefault();
+  hideError("item-form-error");
+  var minStock = parseQtyInput($("item-min-stock").value);
+  if (isNaN(minStock) || minStock < 0) {
+    showError("item-form-error", "Informe o estoque mínimo com um número válido (ex.: 50).");
+    return;
+  }
+  var body = {
+    code: $("item-code").value.trim(),
+    description: $("item-description").value.trim(),
+    unit: $("item-unit").value.trim(),
+    minStock: minStock
+  };
+  setBusy("item-submit", true, "Salvando…");
+  try {
+    if (state.editingItemId) {
+      await api("/items/" + encodeURIComponent(state.editingItemId), { method: "PUT", body: body });
+      appMessage("Item atualizado.", false);
+    } else {
+      await api("/items", { method: "POST", body: body });
+      appMessage("Item cadastrado. Agora cadastre o lote com a validade e a quantidade inicial.", false);
+    }
+    hide("item-form-card");
+    state.editingItemId = null;
+    loadItems();
+  } catch (e) {
+    showError("item-form-error", e.message);
+  } finally {
+    setBusy("item-submit", false);
+  }
+}
+
+async function deleteItem(id) {
+  var item = findItem(id);
+  if (!item) return;
+  if (!confirm("Excluir o item \"" + item.description + "\"? Os lotes e o histórico dele também saem do sistema. Essa ação não tem volta.")) return;
+  try {
+    await api("/items/" + encodeURIComponent(id), { method: "DELETE" });
+    appMessage("Item excluído.", false);
+    loadItems();
+  } catch (e) {
+    appMessage(e.message, true);
+  }
+}
+
+/* ---------------- Lotes ---------------- */
+async function openLots(itemId) {
+  var item = findItem(itemId);
+  if (!item) return;
+  state.lotsItem = item;
+  ["dashboard", "items", "movements", "users", "account"].forEach(function (name) {
+    hide("tab-" + name);
+  });
+  show("tab-lots");
+  $("lots-title").textContent = "Lotes — " + item.description;
+  $("lots-subtitle").textContent = "Código " + item.code + " · " + item.unit +
+    " · saldo total " + formatQty(itemBalance(item));
+  resetLotForm();
+  await loadLots();
+}
+
+async function loadLots() {
+  if (!state.lotsItem) return;
+  show("lots-loading");
+  try {
+    var data = await api("/lots?itemId=" + encodeURIComponent(state.lotsItem.id));
+    state.lots = sortLotsByExpiry(asArray(data, ["lots"]));
+    renderLots();
+  } catch (e) {
+    if (state.token) appMessage(e.message, true);
+  } finally {
+    hide("lots-loading");
+  }
+}
+
+function renderLots() {
+  if (!state.lots.length) {
+    $("lots-list").innerHTML = '<p class="muted">Nenhum lote cadastrado. Cadastre o primeiro lote abaixo, com validade e quantidade inicial.</p>';
+    return;
+  }
+  $("lots-list").innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+    "<th>Lote</th><th>Validade</th><th>Saldo</th><th>Status</th><th>Ações</th>" +
+    "</tr></thead><tbody>" + state.lots.map(function (lot) {
+      var st = expiryStatus(lot.expiresAt, todayISO());
+      var rowCls = st.key === "vencido" ? "row-vencido" : (st.key === "vencendo" ? "row-vencendo" : "");
+      return '<tr class="' + rowCls + '"><td><strong>' + escapeHtml(lot.lotCode) + "</strong></td>" +
+        "<td>" + formatDateBR(lot.expiresAt) + "</td>" +
+        "<td><strong>" + formatQty(lotBalance(lot)) + "</strong></td>" +
+        '<td><span class="pill pill-' + st.key + '">' + escapeHtml(st.label) + "</span></td>" +
+        '<td><button class="btn-ghost btn-small" type="button" data-edit-lot="' +
+        escapeHtml(lot.id) + '">Editar</button></td></tr>';
+    }).join("") + "</tbody></table></div>";
+  $("lots-list").querySelectorAll("[data-edit-lot]").forEach(function (btn) {
+    btn.addEventListener("click", function () { openLotForm(btn.dataset.editLot); });
+  });
+}
+
+function resetLotForm() {
+  state.editingLotId = null;
+  $("lot-form-title").textContent = "Novo lote";
+  $("lot-quantity-label").textContent = "Quantidade inicial";
+  $("lot-code").value = "";
+  $("lot-expires").value = "";
+  $("lot-quantity").value = "";
+  hide("lot-form-cancel");
+  hideError("lot-form-error");
+}
+
+function openLotForm(id) {
+  var lot = state.lots.find(function (l) { return String(l.id) === String(id); });
+  if (!lot) return;
+  state.editingLotId = lot.id;
+  $("lot-form-title").textContent = "Editar lote " + lot.lotCode;
+  $("lot-quantity-label").textContent = "Quantidade (saldo do lote)";
+  $("lot-code").value = lot.lotCode || "";
+  $("lot-expires").value = String(lot.expiresAt || "").slice(0, 10);
+  $("lot-quantity").value = formatQty(lotBalance(lot));
+  show("lot-form-cancel");
+  hideError("lot-form-error");
+  $("lot-code").focus();
+}
+
+async function submitLotForm(event) {
+  event.preventDefault();
+  hideError("lot-form-error");
+  if (!state.lotsItem) return;
+  var quantity = parseQtyInput($("lot-quantity").value);
+  if (isNaN(quantity) || quantity < 0) {
+    showError("lot-form-error", "Informe a quantidade com um número válido (ex.: 200).");
+    return;
+  }
+  var body = {
+    lotCode: $("lot-code").value.trim(),
+    expiresAt: $("lot-expires").value,
+    quantity: quantity
+  };
+  setBusy("lot-submit", true, "Salvando…");
+  try {
+    if (state.editingLotId) {
+      await api("/lots/" + encodeURIComponent(state.editingLotId), { method: "PUT", body: body });
+      appMessage("Lote atualizado.", false);
+    } else {
+      body.itemId = state.lotsItem.id;
+      await api("/lots", { method: "POST", body: body });
+      appMessage("Lote cadastrado com a quantidade inicial.", false);
+    }
+    resetLotForm();
+    loadLots();
+    // Atualiza saldos da lista de itens em segundo plano.
+    api("/items").then(function (data) { state.items = asArray(data, ["items"]); }).catch(function () {});
+  } catch (e) {
+    showError("lot-form-error", e.message);
+  } finally {
+    setBusy("lot-submit", false);
+  }
+}
+
+/* ---------------- Movimentações ---------------- */
+function setMovementType(type) {
+  state.movementType = type;
+  $("movement-type-entrada").className = type === "entrada" ? "active-entrada" : "";
+  $("movement-type-saida").className = type === "saida" ? "active-saida" : "";
+}
+
+async function loadMovementsTab() {
+  if (!$("movement-date").value) $("movement-date").value = todayISO();
+  try {
+    var data = await api("/items");
+    state.items = asArray(data, ["items"]);
+  } catch (e) {
+    if (state.token) appMessage(e.message, true);
+    return;
+  }
+  var select = $("movement-item");
+  var previous = select.value;
+  select.innerHTML = state.items.length
+    ? state.items.map(function (item) {
+        return '<option value="' + escapeHtml(item.id) + '">' +
+          escapeHtml(item.description) + " (" + escapeHtml(item.code) + ") — saldo " +
+          formatQty(itemBalance(item)) + "</option>";
+      }).join("")
+    : '<option value="">Cadastre um item primeiro (aba Itens)</option>';
+  if (previous && findItem(previous)) select.value = previous;
+  await loadMovementLots();
+  loadMovements();
+}
+
+async function loadMovementLots() {
+  var itemId = $("movement-item").value;
+  var select = $("movement-lot");
+  if (!itemId) {
+    select.innerHTML = '<option value="">—</option>';
+    $("movement-lot-hint").textContent = "";
+    return;
+  }
+  select.innerHTML = '<option value="">Carregando lotes…</option>';
+  try {
+    var data = await api("/lots?itemId=" + encodeURIComponent(itemId));
+    state.movementLots = sortLotsByExpiry(asArray(data, ["lots"]));
+    if (!state.movementLots.length) {
+      select.innerHTML = '<option value="">Nenhum lote — cadastre em Itens → Lotes</option>';
+      $("movement-lot-hint").textContent = "Este item ainda não tem lote. Cadastre o lote (com validade e quantidade inicial) na aba Itens.";
+      return;
+    }
+    select.innerHTML = state.movementLots.map(function (lot) {
+      var st = expiryStatus(lot.expiresAt, todayISO());
+      return '<option value="' + escapeHtml(lot.id) + '">Lote ' + escapeHtml(lot.lotCode) +
+        " · validade " + formatDateBR(lot.expiresAt) + " (" + st.label + ") · saldo " +
+        formatQty(lotBalance(lot)) + "</option>";
+    }).join("");
+    $("movement-lot-hint").textContent = "Os lotes estão na ordem de validade: use primeiro o que vence antes. Lote novo? Cadastre em Itens → Lotes com a quantidade inicial.";
+  } catch (e) {
+    select.innerHTML = '<option value="">Erro ao carregar lotes</option>';
+    if (state.token) appMessage(e.message, true);
+  }
+}
+
+async function submitMovementForm(event) {
+  event.preventDefault();
+  hideError("movement-form-error");
+  var quantity = parseQtyInput($("movement-quantity").value);
+  if (isNaN(quantity) || quantity <= 0) {
+    showError("movement-form-error", "Informe a quantidade com um número maior que zero (ex.: 20).");
+    return;
+  }
+  if (!$("movement-item").value || !$("movement-lot").value) {
+    showError("movement-form-error", "Escolha o item e o lote. Se o item não tem lote, cadastre em Itens → Lotes.");
+    return;
+  }
+  var body = {
+    type: state.movementType,
+    itemId: $("movement-item").value,
+    lotId: $("movement-lot").value,
+    quantity: quantity,
+    date: $("movement-date").value,
+    note: $("movement-note").value.trim()
+  };
+  setBusy("movement-submit", true, "Lançando…");
+  try {
+    await api("/movements", { method: "POST", body: body });
+    appMessage(movementLabel(body.type) + " de " + formatQty(quantity) + " lançada.", false);
+    $("movement-quantity").value = "";
+    $("movement-note").value = "";
+    loadMovementsTab();
+  } catch (e) {
+    showError("movement-form-error", e.message);
+  } finally {
+    setBusy("movement-submit", false);
+  }
+}
+
+async function loadMovements() {
+  show("movements-loading");
+  try {
+    var data = await api("/movements?limit=100");
+    var movements = asArray(data, ["movements"]);
+    if (!movements.length) {
+      $("movements-list").innerHTML = '<p class="muted">Nenhuma movimentação lançada ainda.</p>';
+      return;
+    }
+    $("movements-list").innerHTML = movements.map(function (m) {
+      var itemName = m.itemDescription || m.description ||
+        (findItem(m.itemId) ? findItem(m.itemId).description : "Item");
+      var who = m.userName || m.createdByName || m.user || "";
+      var when = m.date ? formatDateBR(m.date) : formatDateTimeBR(m.createdAt);
+      return '<div class="list-item"><div class="grow">' +
+        '<span class="pill pill-' + (m.type === "saida" ? "saida" : "entrada") + '">' +
+        movementLabel(m.type) + " " + formatQty(m.quantity) + "</span> " +
+        "<strong>" + escapeHtml(itemName) + "</strong>" +
+        '<br><span class="muted small">' + escapeHtml(when) +
+        (m.lotCode ? " · lote " + escapeHtml(m.lotCode) : "") +
+        (who ? " · lançado por " + escapeHtml(who) : "") +
+        (m.note ? " · " + escapeHtml(m.note) : "") + "</span></div>" +
+        '<button class="btn-danger" type="button" data-reverse-movement="' +
+        escapeHtml(m.id) + '">Estornar</button></div>';
+    }).join("");
+    $("movements-list").querySelectorAll("[data-reverse-movement]").forEach(function (btn) {
+      btn.addEventListener("click", function () { reverseMovement(btn.dataset.reverseMovement); });
+    });
+  } catch (e) {
+    if (state.token) appMessage(e.message, true);
+  } finally {
+    hide("movements-loading");
+  }
+}
+
+async function reverseMovement(id) {
+  if (!confirm("Estornar este lançamento? O saldo volta ao que era antes dele. Depois lance de novo do jeito certo, se precisar.")) return;
+  try {
+    await api("/movements/" + encodeURIComponent(id), { method: "DELETE" });
+    appMessage("Lançamento estornado e saldo corrigido.", false);
+    loadMovementsTab();
+  } catch (e) {
+    appMessage(e.message, true);
+  }
+}
+
+/* ---------------- Usuários ---------------- */
+async function loadUsers() {
+  show("users-loading");
+  try {
+    var data = await api("/users");
+    var users = asArray(data, ["users"]);
+    $("users-list").innerHTML = users.length ? users.map(function (user) {
+      var isSelf = state.user && String(user.id) === String(state.user.id);
+      return '<div class="list-item"><div class="grow"><strong>' + escapeHtml(user.name) + "</strong> " +
+        '<span class="pill pill-' + (user.role === "admin" ? "admin" : "user") + '">' +
+        roleLabel(user.role) + "</span>" +
+        '<br><span class="muted small">' + escapeHtml(user.email) + "</span></div>" +
+        (isSelf ? '<span class="muted small">você</span>' :
+          '<button class="btn-danger" type="button" data-delete-user="' +
+          escapeHtml(user.id) + '">Excluir</button>') +
+        "</div>";
+    }).join("") : '<p class="muted">Nenhum usuário encontrado.</p>';
+    $("users-list").querySelectorAll("[data-delete-user]").forEach(function (btn) {
+      btn.addEventListener("click", function () { deleteUser(btn.dataset.deleteUser); });
+    });
+  } catch (e) {
+    if (state.token) appMessage(e.message, true);
+  } finally {
+    hide("users-loading");
+  }
+}
+
+async function submitUserForm(event) {
+  event.preventDefault();
+  hideError("user-form-error");
+  setBusy("user-submit", true, "Cadastrando…");
+  try {
+    await api("/users", {
+      method: "POST",
+      body: {
+        name: $("user-name").value.trim(),
+        email: $("user-email").value.trim(),
+        password: $("user-password").value,
+        role: $("user-role").value
+      }
+    });
+    appMessage("Usuário cadastrado. Passe o e-mail e a senha inicial para a pessoa entrar.", false);
+    $("user-name").value = "";
+    $("user-email").value = "";
+    $("user-password").value = "";
+    $("user-role").value = "user";
+    loadUsers();
+  } catch (e) {
+    showError("user-form-error", e.message);
+  } finally {
+    setBusy("user-submit", false);
+  }
+}
+
+async function deleteUser(id) {
+  if (!confirm("Excluir este usuário? A pessoa perde o acesso ao sistema da unidade.")) return;
+  try {
+    await api("/users/" + encodeURIComponent(id), { method: "DELETE" });
+    appMessage("Usuário excluído.", false);
+    loadUsers();
+  } catch (e) {
+    appMessage(e.message, true);
+  }
+}
+
+/* ---------------- Conta e exportação ---------------- */
+function renderAccount() {
+  if (!state.user || !state.unit) return;
+  var status = licenseStatus(state.licenseExpiresAt, todayISO());
+  var rows = [
+    ["Unidade", state.unit.name],
+    ["Seu nome", state.user.name],
+    ["Seu e-mail", state.user.email],
+    ["Tipo", roleLabel(state.user.role)],
+    ["Licença", status.label]
+  ];
+  $("account-info").innerHTML = rows.map(function (row) {
+    return '<div class="list-item"><div class="grow"><span class="muted small">' +
+      escapeHtml(row[0]) + "</span><br><strong>" + escapeHtml(row[1]) + "</strong></div></div>";
+  }).join("");
+}
+
+async function exportCsv() {
+  hideError("export-error");
+  setBusy("export-csv", true, "Gerando arquivo…");
+  try {
+    var response = await fetch(apiBase() + API_PREFIX + "/export.csv", {
+      headers: { "authorization": "Bearer " + state.token }
+    });
+    if (!response.ok) {
+      var data = null;
+      try { data = await response.json(); } catch (e) { /* sem JSON */ }
+      var message = (data && (data.error || data.message)) || "Não foi possível exportar. Tente de novo.";
+      if (isLicenseError(response.status, message)) logout("license", message);
+      else if (response.status === 401) logout("session");
+      throw new Error(message);
+    }
+    var blob = await response.blob();
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "estoque-de-farmacia-" + todayISO() + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    appMessage("Arquivo exportado. Ele abre no Excel.", false);
+  } catch (e) {
+    if (state.token) showError("export-error", e.message);
+  } finally {
+    setBusy("export-csv", false);
+  }
+}
+
+/* ---------------- Ativação, login e sessão ---------------- */
+function showAuth(which) {
+  hide("auth-loading");
+  $("auth-activation").classList.toggle("hidden", which !== "activation");
+  $("auth-login").classList.toggle("hidden", which !== "login");
+}
+
+async function submitActivation(event) {
+  event.preventDefault();
+  hideError("activation-error");
+  var code = normalizeCode($("activation-code").value);
+  if (!isFarmCode(code)) {
+    showError("activation-error", "Confira o código: ele começa com FARM- e tem o formato FARM-XXXX-XXXX-XXXX.");
+    return;
+  }
+  setBusy("activation-submit", true, "Ativando…");
+  try {
+    var data = await api("/activate", {
+      method: "POST",
+      body: {
+        code: code,
+        unitName: $("activation-unit").value.trim(),
+        adminName: $("activation-admin-name").value.trim(),
+        adminEmail: $("activation-admin-email").value.trim(),
+        adminPassword: $("activation-admin-password").value
+      }
+    });
+    saveSession(data);
+    enterApp();
+    appMessage("Unidade criada! Cadastre os itens e os lotes para começar.", false);
+  } catch (e) {
+    showError("activation-error", e.message);
+  } finally {
+    setBusy("activation-submit", false);
+  }
+}
+
+async function submitLogin(event) {
+  event.preventDefault();
+  hideError("login-error");
+  hideError("license-alert");
+  setBusy("login-submit", true, "Entrando…");
+  try {
+    var data = await api("/login", {
+      method: "POST",
+      body: {
+        email: $("login-email").value.trim(),
+        password: $("login-password").value
+      }
+    });
+    saveSession(data);
+    enterApp();
+  } catch (e) {
+    if (isLicenseError(e.status, e.message)) {
+      showError("license-alert",
+        "⚠️ " + e.message + " O acesso fica fechado até a renovação. " +
+        "Fale com quem vendeu o sistema para renovar o código FARM da unidade.");
+    } else {
+      showError("login-error", e.message);
+    }
+  } finally {
+    setBusy("login-submit", false);
+  }
+}
+
+async function restoreSession() {
+  var token = null;
+  try { token = localStorage.getItem(TOKEN_KEY); } catch (e) { /* ok */ }
+  if (!token) {
+    showAuth("login");
+    return;
+  }
+  state.token = token;
+  try {
+    var data = await api("/me");
+    state.user = data.user;
+    state.unit = data.unit;
+    state.licenseExpiresAt = data.licenseExpiresAt || null;
+    enterApp();
+  } catch (e) {
+    // api() já fez logout com a mensagem certa (sessão ou licença).
+    if (state.token) {
+      state.token = null;
+      try { localStorage.removeItem(TOKEN_KEY); } catch (err) { /* ok */ }
+      showAuth("login");
+      showError("login-error", e.message);
+    }
+  }
+}
+
+/* ---------------- Ligações da tela ---------------- */
+document.querySelectorAll("nav.tabs button").forEach(function (button) {
+  button.addEventListener("click", function () { switchTab(button.dataset.tab); });
+});
+$("goto-login").addEventListener("click", function () { showAuth("login"); });
+$("goto-activation").addEventListener("click", function () { showAuth("activation"); });
+$("activation-form").addEventListener("submit", submitActivation);
+$("login-form").addEventListener("submit", submitLogin);
+$("item-new").addEventListener("click", function () { openItemForm(null); });
+$("item-form").addEventListener("submit", submitItemForm);
+$("item-form-cancel").addEventListener("click", function () { hide("item-form-card"); });
+$("items-search").addEventListener("input", renderItems);
+$("lots-back").addEventListener("click", function () { switchTab("items"); });
+$("lot-form").addEventListener("submit", submitLotForm);
+$("lot-form-cancel").addEventListener("click", resetLotForm);
+$("movement-type-entrada").addEventListener("click", function () { setMovementType("entrada"); });
+$("movement-type-saida").addEventListener("click", function () { setMovementType("saida"); });
+$("movement-item").addEventListener("change", loadMovementLots);
+$("movement-form").addEventListener("submit", submitMovementForm);
+$("user-form").addEventListener("submit", submitUserForm);
+$("export-csv").addEventListener("click", exportCsv);
+$("logout").addEventListener("click", function () { logout("manual"); });
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(function () { /* PWA opcional */ });
+}
+
+restoreSession();
+</script>
+</body>
+</html>
