@@ -4,7 +4,7 @@
    Nunca cacheia respostas da API: qualquer requisição para outro
    domínio (servidor de licenças) ou não-GET passa direto. */
 
-const CACHE_NAME = "estoque-de-farmacia-shell-v1";
+const CACHE_NAME = "estoque-de-farmacia-shell-v2";
 const SHELL = [
   "./",
   "index.html",

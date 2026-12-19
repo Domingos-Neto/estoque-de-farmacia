@@ -104,6 +104,81 @@
   .seg button{flex:1;background:#fff;color:var(--navy);border:1.5px solid var(--border)}
   .seg button.active-entrada{background:var(--ok);color:#fff;border-color:var(--ok)}
   .seg button.active-saida{background:var(--err);color:#fff;border-color:var(--err)}
+
+  /* ---------- Celular: telas maiores e legíveis (19/12/2026) ----------
+     1) Celular normal (largura até 720px): fonte base maior, cartões
+        2 por fileira, abas/botões grandes para o dedo.
+     2) Celular que reporta largura de desktop (~980px encolhida, ex.:
+        modo desktop do navegador): mesma estrutura mobile, com a fonte
+        raiz bem maior para compensar o encolhimento. O formato alto e
+        estreito (aspect-ratio) evita atingir tablet/computador de verdade. */
+  @media (max-width:720px){ html{font-size:17.5px} }
+  @media (hover:none) and (pointer:coarse) and (min-width:721px) and (max-width:1100px) and (max-aspect-ratio:3/5),
+         (min-width:721px) and (max-width:1100px) and (max-aspect-ratio:3/5){
+    html{font-size:30px}
+  }
+  @media (max-width:720px),
+         (hover:none) and (pointer:coarse) and (min-width:721px) and (max-width:1100px) and (max-aspect-ratio:3/5),
+         (min-width:721px) and (max-width:1100px) and (max-aspect-ratio:3/5){
+    body{line-height:1.5}
+    header{flex-wrap:wrap;padding:.8rem 1rem;gap:.7rem}
+    header img{width:3.2rem;height:3.2rem}
+    header .brand{font-size:1.35rem}
+    header .subtitle{font-size:.95rem}
+    header .spacer{display:none}
+    header .who{max-width:100%;width:100%;text-align:left;font-size:.95rem}
+    main{max-width:100%;padding:1rem .8rem 3rem}
+    main.narrow,main.wide{max-width:100%}
+    .card{padding:1.15rem 1rem;margin-bottom:1rem}
+    h1{font-size:1.6rem}
+    h2{font-size:1.3rem}
+    .small{font-size:.95rem}
+    label{font-size:1.02rem;margin:1rem 0 .4rem}
+    input[type=text],input[type=email],input[type=password],input[type=date],
+    input[type=number],input[type=search],input[type=file],select,textarea{
+      font-size:1.05rem;padding:.85rem;min-height:3rem}
+    .code-input{font-size:1.3rem!important;padding:.9rem}
+    .big-form label{font-size:1.2rem}
+    .big-form input{font-size:1.45rem;padding:1rem}
+    button,.btn{min-height:3rem;font-size:1.05rem;padding:.8rem 1.1rem}
+    .btn-small,.btn-danger{min-height:2.75rem;font-size:.98rem;padding:.6rem .9rem}
+    .btn-big{font-size:1.4rem;padding:1.1rem 1.3rem}
+    .alert{font-size:1.02rem;padding:.9rem 1rem}
+    nav.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr));gap:.55rem}
+    nav.tabs button{min-height:3.1rem;font-size:1rem;padding:.7rem .5rem}
+    .stat-grid{grid-template-columns:1fr 1fr;gap:.7rem}
+    .stat{padding:1rem .6rem}
+    .stat b{font-size:2.2rem}
+    .stat span{font-size:.88rem}
+    .status-grid{grid-template-columns:1fr 1fr;gap:.7rem}
+    .status-grid .item{padding:.9rem}
+    .status-grid .item b{font-size:1.3rem}
+    .status-grid .item span{font-size:.95rem}
+    .institute-name{font-size:1.45rem}
+    .row{flex-direction:column;align-items:stretch;gap:.7rem}
+    .row>*{min-width:0;width:100%}
+    .row>.shrink{width:auto}
+    .link-box{flex-direction:column}
+    .link-box input{font-size:1rem}
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    th,td{font-size:1rem;padding:.75rem}
+    th{font-size:.9rem}
+    .pill{font-size:.88rem;padding:.2rem .7rem}
+    .list-item{padding:.85rem .2rem}
+    .list-item .grow{min-width:0}
+    .doc-item{padding:.85rem .7rem}
+    .doc-item .code{font-size:.95rem}
+    .doc-item .sub{font-size:.95rem}
+    .doc-list{max-height:none}
+    .seg button{min-height:3.2rem;font-size:1.05rem}
+    .check{font-size:1.02rem}
+    .check input{width:1.6rem;height:1.6rem;flex:none}
+    .bar-row .bar-label{flex-basis:7.5rem;font-size:1rem}
+    .comment .meta{font-size:.92rem}
+    .history-item{font-size:1rem;padding:.6rem .2rem}
+    .legend{font-size:.95rem}
+    footer{max-width:100%;font-size:.95rem;padding:0 1rem 2rem}
+  }
 </style>
 </head>
 <body>
