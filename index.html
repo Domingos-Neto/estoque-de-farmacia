@@ -179,6 +179,46 @@
     .legend{font-size:.95rem}
     footer{max-width:100%;font-size:.95rem;padding:0 1rem 2rem}
   }
+
+  .pill-baixa_vencimento{background:#f3e8fd;color:#6b21a8}
+  .seg button.active-baixa{background:#6b21a8;color:#fff;border-color:#6b21a8}
+  .email-wrap{overflow-wrap:anywhere;word-break:break-word}
+  select{white-space:normal}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;
+    max-width:min(92vw,520px);padding:13px 18px;border-radius:12px;font-weight:700;
+    box-shadow:0 6px 24px rgba(0,0,0,.22);text-align:center}
+  #toast.ok{background:var(--ok);color:#fff}
+  #toast.err{background:var(--err);color:#fff}
+  .modal-back{position:fixed;inset:0;background:rgba(7,38,63,.55);z-index:70;
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal-box{background:#fff;border-radius:16px;max-width:480px;width:100%;padding:22px}
+  .modal-box h2{margin-top:0}
+  .modal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .modal-actions button{flex:1;min-height:48px}
+  @media (max-width:720px){
+    nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;
+      border-top:1.5px solid var(--border);display:flex;gap:0;margin:0;
+      padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+    nav.tabs button{flex:1;border:0;background:transparent;font-size:.82rem;
+      min-height:52px;padding:6px 2px;border-radius:10px}
+    nav.tabs button.active{background:var(--navy);color:#fff}
+    main{padding-bottom:110px}
+    footer{padding-bottom:110px}
+    .table-wrap{overflow:visible;border:0}
+    table{min-width:0}
+    thead{display:none}
+    tr{display:block;background:#fff;border:1px solid var(--border);
+      border-radius:12px;margin-bottom:10px;padding:8px 12px}
+    td{display:flex;justify-content:space-between;gap:14px;border:0;
+      padding:7px 0;text-align:right}
+    td::before{content:attr(data-label);font-weight:700;color:var(--muted);
+      text-align:left;font-size:.85rem;text-transform:uppercase}
+    td:first-child{display:block;text-align:left}
+    td:first-child::before{display:none}
+    td .actions{justify-content:flex-end}
+    .seg{flex-wrap:wrap}
+    .seg button{flex:1 1 30%}
+  }
 </style>
 </head>
 <body>
@@ -356,12 +396,13 @@
     <!-- Movimentações -->
     <div id="tab-movements" class="hidden">
       <div class="card">
-        <h2>Lançar entrada ou saída</h2>
+        <h2>Lançar movimentação</h2>
         <form id="movement-form">
           <label>Tipo</label>
           <div class="seg">
-            <button type="button" id="movement-type-entrada" class="active-entrada">⬇ Entrada</button>
-            <button type="button" id="movement-type-saida">⬆ Saída</button>
+            <button type="button" id="movement-type-entrada" class="active-entrada">＋ Entrada</button>
+            <button type="button" id="movement-type-saida">－ Saída</button>
+            <button type="button" id="movement-type-baixa">🗑 Baixa por vencimento</button>
           </div>
           <label for="movement-item">Item</label>
           <select id="movement-item" required></select>
@@ -380,7 +421,7 @@
           </div>
           <label for="movement-note">Observação (opcional)</label>
           <input id="movement-note" type="text" maxlength="200"
-                 placeholder="Ex.: reposição, dispensação, perda…">
+                 placeholder="Ex.: reposição, dispensação… Na baixa por vencimento, o motivo é obrigatório.">
           <p class="muted small">Não lance nome de paciente aqui — só o motivo do movimento.</p>
           <div class="alert alert-error hidden" id="movement-form-error" role="alert"></div>
           <p style="margin-top:18px">
@@ -458,6 +499,8 @@
 
 <footer>Estoque de Farmácia — controle de estoque da unidade. Nenhum dado de paciente é lançado neste sistema.</footer>
 
+<div id="toast" class="hidden" role="status"></div>
+<div id="modal-root"></div>
 <script>
 "use strict";
 /*PURE-START*/
@@ -523,7 +566,26 @@ function isFarmCode(text) {
   return /^FARM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizeCode(text));
 }
 function movementLabel(type) {
-  return type === "saida" ? "Saída" : "Entrada";
+  if (type === "saida") return "Saída";
+  if (type === "baixa_vencimento") return "Baixa por vencimento";
+  return "Entrada";
+}
+function itemStatuses(item, todayISO) {
+  if (item && Array.isArray(item.statuses) && item.statuses.length) return item.statuses;
+  var list = [];
+  var lots = (item && item.lots) || [];
+  var hasExpired = lots.some(function (l) { return lotBalance(l) > 0 && expiryStatus(l.expiresAt, todayISO).key === "vencido"; });
+  var hasExpiring = lots.some(function (l) { return lotBalance(l) > 0 && expiryStatus(l.expiresAt, todayISO).key === "vencendo"; });
+  if (hasExpired) list.push("VENCIDO"); else if (hasExpiring) list.push("VENCENDO");
+  var st = stockStatus(itemBalance(item), item ? item.minStock : 0);
+  if (st.key !== "ok") list.push(st.label);
+  return list.length ? list : ["OK"];
+}
+function statusPills(item, todayISO) {
+  return itemStatuses(item, todayISO).map(function (label) {
+    var key = label.toLowerCase();
+    return '<span class="pill pill-' + key + '">' + label + "</span>";
+  }).join(" ");
 }
 function roleLabel(role) {
   return role === "admin" ? "Administrador" : "Usuário";
@@ -642,17 +704,30 @@ function setBusy(buttonId, busy, busyText) {
   }
 }
 
+var toastTimer = null;
 function appMessage(message, isError) {
-  if (isError) {
-    hide("app-ok");
-    showError("app-error", message);
-  } else {
-    hide("app-error");
-    var el = $("app-ok");
-    el.textContent = message;
-    el.classList.remove("hidden");
-  }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  hide("app-ok"); hide("app-error");
+  var el = $("toast");
+  el.textContent = message;
+  el.className = isError ? "err" : "ok";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.add("hidden"); }, isError ? 8000 : 4500);
+}
+function hideToast() { clearTimeout(toastTimer); $("toast").classList.add("hidden"); }
+function confirmModal(title, text, confirmLabel) {
+  return new Promise(function (resolve) {
+    var root = $("modal-root");
+    root.innerHTML = '<div class="modal-back"><div class="modal-box" role="dialog" aria-modal="true">' +
+      "<h2>" + escapeHtml(title) + "</h2><p>" + escapeHtml(text) + "</p>" +
+      '<div class="modal-actions"><button type="button" class="btn-ghost" id="modal-cancel">Cancelar</button>' +
+      '<button type="button" class="btn-primary" id="modal-confirm">' + escapeHtml(confirmLabel || "Confirmar") + "</button></div></div></div>";
+    function done(value) { root.innerHTML = ""; resolve(value); }
+    $("modal-cancel").addEventListener("click", function () { done(false); });
+    $("modal-confirm").addEventListener("click", function () { done(true); });
+    root.querySelector(".modal-back").addEventListener("click", function (e) {
+      if (e.target === e.currentTarget) done(false);
+    });
+  });
 }
 
 async function api(path, options) {
@@ -748,6 +823,7 @@ function enterApp() {
 }
 
 function switchTab(tab) {
+  hideToast();
   ["dashboard", "items", "movements", "users", "account"].forEach(function (name) {
     $("tab-" + name).classList.toggle("hidden", name !== tab);
   });
@@ -791,7 +867,7 @@ async function loadDashboard() {
           '<br><span class="muted small">Saldo ' + formatQty(itemBalance(item)) +
           (item.unit ? " " + escapeHtml(item.unit) : "") +
           " · mínimo " + formatQty(item.minStock || 0) + "</span></div>" +
-          '<span class="pill pill-' + st.key + '">' + st.label + "</span></div>";
+          statusPills(item, todayISO()) + "</div>";
       }).join("");
       show("dashboard-low-card");
     } else {
@@ -852,10 +928,10 @@ function renderItems() {
       var st = stockStatus(bal, item.minStock);
       return "<tr><td><strong>" + escapeHtml(item.description) + "</strong><br>" +
         '<span class="muted small">' + escapeHtml(item.code) + " · " + escapeHtml(item.unit) + "</span></td>" +
-        "<td><strong>" + formatQty(bal) + "</strong></td>" +
-        "<td>" + formatQty(item.minStock || 0) + "</td>" +
-        '<td><span class="pill pill-' + st.key + '">' + st.label + "</span></td>" +
-        '<td><div class="actions">' +
+        '<td data-label="Saldo"><strong>' + formatQty(bal) + "</strong></td>" +
+        '<td data-label="Mínimo">' + formatQty(item.minStock || 0) + "</td>" +
+        '<td data-label="Status">' + statusPills(item, todayISO()) + "</td>" +
+        '<td data-label="Ações"><div class="actions">' +
         '<button class="btn-navy btn-small" type="button" data-lots="' + escapeHtml(item.id) + '">Lotes</button>' +
         '<button class="btn-ghost btn-small" type="button" data-edit-item="' + escapeHtml(item.id) + '">Editar</button>' +
         '<button class="btn-danger" type="button" data-delete-item="' + escapeHtml(item.id) + '">Excluir</button>' +
@@ -926,7 +1002,7 @@ async function submitItemForm(event) {
 async function deleteItem(id) {
   var item = findItem(id);
   if (!item) return;
-  if (!confirm("Excluir o item \"" + item.description + "\"? Os lotes e o histórico dele também saem do sistema. Essa ação não tem volta.")) return;
+  if (!(await confirmModal("Excluir item", "Excluir o item \"" + item.description + "\"? Os lotes e o histórico dele também saem do sistema. Essa ação não tem volta.", "Excluir"))) return;
   try {
     await api("/items/" + encodeURIComponent(id), { method: "DELETE" });
     appMessage("Item excluído.", false);
@@ -967,6 +1043,11 @@ async function loadLots() {
 }
 
 function renderLots() {
+  if (state.lotsItem) {
+    var total = state.lots.reduce(function (sum, lot) { return sum + lotBalance(lot); }, 0);
+    $("lots-subtitle").textContent = "Código " + state.lotsItem.code + " · " + state.lotsItem.unit +
+      " · saldo total " + formatQty(total);
+  }
   if (!state.lots.length) {
     $("lots-list").innerHTML = '<p class="muted">Nenhum lote cadastrado. Cadastre o primeiro lote abaixo, com validade e quantidade inicial.</p>';
     return;
@@ -977,10 +1058,10 @@ function renderLots() {
       var st = expiryStatus(lot.expiresAt, todayISO());
       var rowCls = st.key === "vencido" ? "row-vencido" : (st.key === "vencendo" ? "row-vencendo" : "");
       return '<tr class="' + rowCls + '"><td><strong>' + escapeHtml(lot.lotCode) + "</strong></td>" +
-        "<td>" + formatDateBR(lot.expiresAt) + "</td>" +
-        "<td><strong>" + formatQty(lotBalance(lot)) + "</strong></td>" +
-        '<td><span class="pill pill-' + st.key + '">' + escapeHtml(st.label) + "</span></td>" +
-        '<td><button class="btn-ghost btn-small" type="button" data-edit-lot="' +
+        '<td data-label="Validade">' + formatDateBR(lot.expiresAt) + "</td>" +
+        '<td data-label="Saldo"><strong>' + formatQty(lotBalance(lot)) + "</strong></td>" +
+        '<td data-label="Status"><span class="pill pill-' + st.key + '">' + escapeHtml(st.label) + "</span></td>" +
+        '<td data-label="Ações"><button class="btn-ghost btn-small" type="button" data-edit-lot="' +
         escapeHtml(lot.id) + '">Editar</button></td></tr>';
     }).join("") + "</tbody></table></div>";
   $("lots-list").querySelectorAll("[data-edit-lot]").forEach(function (btn) {
@@ -1027,6 +1108,13 @@ async function submitLotForm(event) {
     expiresAt: $("lot-expires").value,
     quantity: quantity
   };
+  if (!state.editingLotId && $("lot-expires").value && $("lot-expires").value < todayISO()) {
+    var okExpired = await confirmModal("Lote já vencido",
+      "A validade informada já passou. Este lote só pode ser cadastrado como estoque legado para baixa por vencimento — nunca para dispensar. Cadastrar mesmo assim?",
+      "Cadastrar para baixa");
+    if (!okExpired) return;
+    body.confirmExpired = true;
+  }
   setBusy("lot-submit", true, "Salvando…");
   try {
     if (state.editingLotId) {
@@ -1053,6 +1141,21 @@ function setMovementType(type) {
   state.movementType = type;
   $("movement-type-entrada").className = type === "entrada" ? "active-entrada" : "";
   $("movement-type-saida").className = type === "saida" ? "active-saida" : "";
+  $("movement-type-baixa").className = type === "baixa_vencimento" ? "active-baixa" : "";
+  updateMovementHint();
+}
+function selectedMovementLot() {
+  var id = $("movement-lot").value;
+  return state.movementLots.find(function (l) { return String(l.id) === String(id); }) || null;
+}
+function updateMovementHint() {
+  var lot = selectedMovementLot();
+  if (!lot) return;
+  var st = expiryStatus(lot.expiresAt, todayISO());
+  if (st.key === "vencido") {
+    $("movement-lot-hint").textContent = "⚠️ Lote vencido em " + formatDateBR(lot.expiresAt) +
+      ": saída e entrada estão bloqueadas. Use \"Baixa por vencimento\" para descartar o saldo, informando o motivo.";
+  }
 }
 
 async function loadMovementsTab() {
@@ -1102,6 +1205,7 @@ async function loadMovementLots() {
         formatQty(lotBalance(lot)) + "</option>";
     }).join("");
     $("movement-lot-hint").textContent = "Os lotes estão na ordem de validade: use primeiro o que vence antes. Lote novo? Cadastre em Itens → Lotes com a quantidade inicial.";
+    updateMovementHint();
   } catch (e) {
     select.innerHTML = '<option value="">Erro ao carregar lotes</option>';
     if (state.token) appMessage(e.message, true);
@@ -1120,6 +1224,22 @@ async function submitMovementForm(event) {
     showError("movement-form-error", "Escolha o item e o lote. Se o item não tem lote, cadastre em Itens → Lotes.");
     return;
   }
+  var lot = selectedMovementLot();
+  if (lot && expiryStatus(lot.expiresAt, todayISO()).key === "vencido" && state.movementType !== "baixa_vencimento") {
+    showError("movement-form-error", "Lote vencido em " + formatDateBR(lot.expiresAt) +
+      ": saída/dispensação e entrada estão bloqueadas. Use \"Baixa por vencimento\" para descartar o saldo.");
+    return;
+  }
+  if (state.movementType === "baixa_vencimento") {
+    if (!lot || expiryStatus(lot.expiresAt, todayISO()).key !== "vencido") {
+      showError("movement-form-error", "Baixa por vencimento só vale para lote vencido. Escolha um lote vencido.");
+      return;
+    }
+    if (!$("movement-note").value.trim()) {
+      showError("movement-form-error", "Informe o motivo da baixa por vencimento na observação (ex.: descarte conforme rotina da unidade).");
+      return;
+    }
+  }
   var body = {
     type: state.movementType,
     itemId: $("movement-item").value,
@@ -1131,7 +1251,7 @@ async function submitMovementForm(event) {
   setBusy("movement-submit", true, "Lançando…");
   try {
     await api("/movements", { method: "POST", body: body });
-    appMessage(movementLabel(body.type) + " de " + formatQty(quantity) + " lançada.", false);
+    appMessage(movementLabel(body.type) + " de " + formatQty(quantity) + " lançada com sucesso.", false);
     $("movement-quantity").value = "";
     $("movement-note").value = "";
     loadMovementsTab();
@@ -1157,8 +1277,8 @@ async function loadMovements() {
       var who = m.userName || m.createdByName || m.user || "";
       var when = m.date ? formatDateBR(m.date) : formatDateTimeBR(m.createdAt);
       return '<div class="list-item"><div class="grow">' +
-        '<span class="pill pill-' + (m.type === "saida" ? "saida" : "entrada") + '">' +
-        movementLabel(m.type) + " " + formatQty(m.quantity) + "</span> " +
+        '<span class="pill pill-' + m.type + '">' +
+        (m.type === "entrada" ? "＋ " : "－ ") + movementLabel(m.type) + " " + formatQty(m.quantity) + "</span> " +
         "<strong>" + escapeHtml(itemName) + "</strong>" +
         '<br><span class="muted small">' + escapeHtml(when) +
         (m.lotCode ? " · lote " + escapeHtml(m.lotCode) : "") +
@@ -1178,7 +1298,7 @@ async function loadMovements() {
 }
 
 async function reverseMovement(id) {
-  if (!confirm("Estornar este lançamento? O saldo volta ao que era antes dele. Depois lance de novo do jeito certo, se precisar.")) return;
+  if (!(await confirmModal("Estornar lançamento", "Estornar este lançamento? O saldo volta ao que era antes dele e o histórico é corrigido. Depois lance de novo do jeito certo, se precisar.", "Estornar"))) return;
   try {
     await api("/movements/" + encodeURIComponent(id), { method: "DELETE" });
     appMessage("Lançamento estornado e saldo corrigido.", false);
@@ -1199,7 +1319,7 @@ async function loadUsers() {
       return '<div class="list-item"><div class="grow"><strong>' + escapeHtml(user.name) + "</strong> " +
         '<span class="pill pill-' + (user.role === "admin" ? "admin" : "user") + '">' +
         roleLabel(user.role) + "</span>" +
-        '<br><span class="muted small">' + escapeHtml(user.email) + "</span></div>" +
+        '<br><span class="muted small email-wrap">' + escapeHtml(user.email) + "</span></div>" +
         (isSelf ? '<span class="muted small">você</span>' :
           '<button class="btn-danger" type="button" data-delete-user="' +
           escapeHtml(user.id) + '">Excluir</button>') +
@@ -1243,7 +1363,7 @@ async function submitUserForm(event) {
 }
 
 async function deleteUser(id) {
-  if (!confirm("Excluir este usuário? A pessoa perde o acesso ao sistema da unidade.")) return;
+  if (!(await confirmModal("Excluir usuário", "Excluir este usuário? A pessoa perde o acesso ao sistema da unidade.", "Excluir"))) return;
   try {
     await api("/users/" + encodeURIComponent(id), { method: "DELETE" });
     appMessage("Usuário excluído.", false);
@@ -1266,7 +1386,7 @@ function renderAccount() {
   ];
   $("account-info").innerHTML = rows.map(function (row) {
     return '<div class="list-item"><div class="grow"><span class="muted small">' +
-      escapeHtml(row[0]) + "</span><br><strong>" + escapeHtml(row[1]) + "</strong></div></div>";
+      escapeHtml(row[0]) + '</span><br><strong class="email-wrap">' + escapeHtml(row[1]) + "</strong></div></div>";
   }).join("");
 }
 
@@ -1409,6 +1529,8 @@ $("lot-form").addEventListener("submit", submitLotForm);
 $("lot-form-cancel").addEventListener("click", resetLotForm);
 $("movement-type-entrada").addEventListener("click", function () { setMovementType("entrada"); });
 $("movement-type-saida").addEventListener("click", function () { setMovementType("saida"); });
+$("movement-type-baixa").addEventListener("click", function () { setMovementType("baixa_vencimento"); });
+$("movement-lot").addEventListener("change", updateMovementHint);
 $("movement-item").addEventListener("change", loadMovementLots);
 $("movement-form").addEventListener("submit", submitMovementForm);
 $("user-form").addEventListener("submit", submitUserForm);
