@@ -186,7 +186,17 @@
   .pill-baixa_vencimento{background:#f3e8fd;color:#6b21a8}
   .seg button.active-baixa{background:#6b21a8;color:#fff;border-color:#6b21a8}
   .email-wrap{overflow-wrap:anywhere;word-break:break-word}
-  select{white-space:normal}
+  /* Select em uma linha: sem segunda linha vazando (prints 28/12/2026) */
+  select{height:2.75rem;line-height:1.25;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;padding-top:.55rem;padding-bottom:.55rem;padding-right:2rem}
+  .pill-voce{background:var(--orange);color:#fff}
+  /* Faixa da licença logo abaixo do cabeçalho (pedido do Domingos) */
+  .license-bar{display:flex;align-items:center;gap:.5rem;border-radius:.65rem;
+    padding:.5rem .8rem;margin:0 0 .75rem;font-size:.88rem;font-weight:600;
+    border:1px solid var(--border);background:#eaf6fa;color:var(--navy)}
+  .license-bar svg{width:1.05rem;height:1.05rem;flex:none}
+  .license-bar.warn{background:var(--warn-bg);color:var(--warn);border-color:#ecd9a0}
+  .license-bar.danger{background:var(--err-bg);color:var(--err);border-color:#f0c4c0}
   #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;
     max-width:min(92vw,520px);padding:13px 18px;border-radius:12px;font-weight:700;
     box-shadow:0 6px 24px rgba(0,0,0,.22);text-align:center}
@@ -377,7 +387,7 @@
   <section id="view-app" class="hidden">
     <div class="alert alert-error hidden" id="app-error" role="alert"></div>
     <div class="alert alert-ok hidden" id="app-ok" role="status"></div>
-    <div class="alert alert-warn hidden" id="license-warn" role="alert"></div>
+    <div class="license-bar hidden" id="license-bar" role="status"></div>
     <nav class="tabs">
       <button type="button" data-tab="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg><span>Início</span></button>
       <button type="button" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/></svg><span>Itens</span></button>
@@ -392,7 +402,6 @@
         <h2>Resumo do estoque</h2>
         <div id="dashboard-loading"><p><span class="spinner"></span>Carregando…</p></div>
         <div class="stat-grid hidden" id="dashboard-stats"></div>
-        <p class="muted small" id="dashboard-license"></p>
       </div>
       <div class="card hidden" id="dashboard-low-card">
         <h2>⚠️ Estoque baixo</h2>
@@ -700,9 +709,19 @@ function roleLabel(role) {
 function licenseStatus(expiresAt, todayISO) {
   var days = daysUntil(expiresAt, todayISO);
   if (days === null) return { key: "desconhecida", label: "Validade da licença não informada.", days: null };
-  if (days < 0) return { key: "expirada", label: "Licença expirada em " + formatDateBR(expiresAt) + ".", days: days };
-  if (days <= 30) return { key: "vencendo", label: "Licença vence em " + days + (days === 1 ? " dia" : " dias") + " (" + formatDateBR(expiresAt) + "). Renove para não parar.", days: days };
+  if (days < 0) return { key: "expirada", label: "Licença expirada em " + formatDateBR(expiresAt) + ". Renove para voltar a usar.", days: days };
+  if (days === 0) return { key: "critica", label: "Licença vence hoje (" + formatDateBR(expiresAt) + ") — renove para não parar.", days: days };
+  if (days <= 7) return { key: "critica", label: "Licença vence em " + days + (days === 1 ? " dia" : " dias") + " (" + formatDateBR(expiresAt) + ") — renove para não parar.", days: days };
+  if (days <= 30) return { key: "vencendo", label: "Licença vence em " + days + " dias (" + formatDateBR(expiresAt) + ") — renove para não parar.", days: days };
   return { key: "ok", label: "Licença válida até " + formatDateBR(expiresAt) + ".", days: days };
+}
+function fortalezaTodayISO(now) {
+  // Data de hoje em America/Fortaleza, independente do fuso do aparelho.
+  var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza",
+    year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now || new Date());
+  var v = {};
+  parts.forEach(function (part) { v[part.type] = part.value; });
+  return v.year + "-" + v.month + "-" + v.day;
 }
 function isLicenseError(status, message) {
   return (status === 401 || status === 403) &&
@@ -796,7 +815,7 @@ function showError(id, message) {
   el.classList.remove("hidden");
 }
 function hideError(id) { $(id).classList.add("hidden"); }
-function todayISO() { return toISODate(new Date()); }
+function todayISO() { return fortalezaTodayISO(new Date()); }
 
 function setBusy(buttonId, busy, busyText) {
   var button = $(buttonId);
@@ -888,6 +907,7 @@ function logout(reason, licenseMessage) {
   state.lotsItem = null;
   try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ok */ }
   $("header-who").classList.add("hidden");
+  $("license-bar").classList.add("hidden");
   hide("view-app");
   show("view-auth");
   $("main").classList.add("narrow");
@@ -906,13 +926,14 @@ function logout(reason, licenseMessage) {
 }
 
 function renderLicenseWarn() {
+  var bar = $("license-bar");
+  if (!state.token) { bar.classList.add("hidden"); return; }
   var status = licenseStatus(state.licenseExpiresAt, todayISO());
-  if (status.key === "vencendo" || status.key === "expirada") {
-    showError("license-warn", "⚠️ " + status.label);
-  } else {
-    hideError("license-warn");
-  }
-  $("dashboard-license").textContent = status.label;
+  bar.className = "license-bar" +
+    (status.key === "vencendo" ? " warn" :
+     (status.key === "critica" || status.key === "expirada") ? " danger" : "");
+  bar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>' +
+    escapeHtml(status.label) + "</span>";
 }
 
 function enterApp() {
@@ -1426,8 +1447,9 @@ async function loadUsers() {
       return '<div class="list-item"><div class="grow"><strong>' + escapeHtml(user.name) + "</strong> " +
         '<span class="pill pill-' + (user.role === "admin" ? "admin" : "user") + '">' +
         roleLabel(user.role) + "</span>" +
+        (isSelf ? ' <span class="pill pill-voce">você</span>' : "") +
         '<br><span class="muted small email-wrap">' + escapeHtml(user.email) + "</span></div>" +
-        (isSelf ? '<span class="muted small">você</span>' :
+        (isSelf ? "" :
           '<button class="btn-danger" type="button" data-delete-user="' +
           escapeHtml(user.id) + '">Excluir</button>') +
         "</div>";
