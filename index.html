@@ -23,7 +23,7 @@
   header{background:linear-gradient(135deg,var(--navy-dark),var(--navy) 60%,#0b5a7d);color:#fff;
          padding:14px 16px;display:flex;align-items:center;gap:12px}
   header img{width:52px;height:52px;border-radius:50%;background:#fff;padding:2px;object-fit:cover}
-  header .brand{font-size:1.3rem;font-weight:800;letter-spacing:.01em;line-height:1.1}
+  header .brand{font-size:clamp(1.05rem,5.2vw,1.3rem);font-weight:800;letter-spacing:.01em;line-height:1.1;white-space:nowrap}
   header .brand span{color:var(--orange)}
   header .subtitle{font-size:.92rem;opacity:.88}
   header .spacer{flex:1}
@@ -67,7 +67,10 @@
   .hidden{display:none!important}
   .center{text-align:center}
   nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-  nav.tabs button{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+  nav.tabs button{background:#fff;color:var(--navy);border:1.5px solid var(--border);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+  nav.tabs button svg{width:20px;height:20px;flex:none}
+  nav.tabs button span{white-space:nowrap;line-height:1.1}
   nav.tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
   .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
   .stat{background:var(--bg);border:1px solid var(--border);border-radius:12px;
@@ -123,7 +126,7 @@
     body{line-height:1.5}
     header{flex-wrap:wrap;padding:.8rem 1rem;gap:.7rem}
     header img{width:3.2rem;height:3.2rem}
-    header .brand{font-size:1.35rem}
+    header .brand{font-size:1.18rem}
     header .subtitle{font-size:.95rem}
     header .spacer{display:none}
     header .who{max-width:100%;width:100%;text-align:left;font-size:.95rem}
@@ -199,8 +202,9 @@
     nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;
       border-top:1.5px solid var(--border);display:flex;gap:0;margin:0;
       padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-    nav.tabs button{flex:1;border:0;background:transparent;font-size:.82rem;
-      min-height:52px;padding:6px 2px;border-radius:10px}
+    nav.tabs button{flex:1 1 0;border:0;background:transparent;font-size:.72rem;
+      min-height:54px;padding:6px 1px;border-radius:10px;gap:2px}
+    nav.tabs button svg{width:19px;height:19px}
     nav.tabs button.active{background:var(--navy);color:#fff}
     main{padding-bottom:110px}
     footer{padding-bottom:110px}
@@ -292,11 +296,11 @@
     <div class="alert alert-ok hidden" id="app-ok" role="status"></div>
     <div class="alert alert-warn hidden" id="license-warn" role="alert"></div>
     <nav class="tabs">
-      <button type="button" data-tab="dashboard" class="active">Dashboard</button>
-      <button type="button" data-tab="items">Itens</button>
-      <button type="button" data-tab="movements">Movimentações</button>
-      <button type="button" data-tab="users" id="tab-btn-users" class="hidden">Usuários</button>
-      <button type="button" data-tab="account">Conta</button>
+      <button type="button" data-tab="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/></svg><span>Início</span></button>
+      <button type="button" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/></svg><span>Itens</span></button>
+      <button type="button" data-tab="movements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/></svg><span>Movimentos</span></button>
+      <button type="button" data-tab="users" id="tab-btn-users" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5S13.8 16 14.5 19M16 5.8a3.2 3.2 0 0 1 0 5.9M17.8 14.8c1.5.6 2.4 1.9 2.8 4.2"/></svg><span>Usuários</span></button>
+      <button type="button" data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.4 3.4-5 7-5s6.2 1.6 7 5"/></svg><span>Conta</span></button>
     </nav>
 
     <!-- Dashboard -->
@@ -421,8 +425,8 @@
           </div>
           <label for="movement-note">Observação (opcional)</label>
           <input id="movement-note" type="text" maxlength="200"
-                 placeholder="Ex.: reposição, dispensação… Na baixa por vencimento, o motivo é obrigatório.">
-          <p class="muted small">Não lance nome de paciente aqui — só o motivo do movimento.</p>
+                 placeholder="Ex.: reposição, dispensação…">
+          <p class="muted small">Na baixa por vencimento, informe o motivo. Não lance nome de paciente aqui.</p>
           <div class="alert alert-error hidden" id="movement-form-error" role="alert"></div>
           <p style="margin-top:18px">
             <button class="btn-primary btn-block" id="movement-submit" type="submit">Lançar movimentação</button>
@@ -478,6 +482,26 @@
       <div class="card">
         <h2>Minha conta</h2>
         <div id="account-info"></div>
+      </div>
+      <div class="card">
+        <h2>Trocar minha senha</h2>
+        <form id="change-password-form">
+          <label for="current-password">Senha atual</label>
+          <input id="current-password" type="password" maxlength="128"
+                 autocomplete="current-password" required>
+          <label for="new-password">Nova senha (mínimo 8 caracteres)</label>
+          <input id="new-password" type="password" minlength="8" maxlength="128"
+                 autocomplete="new-password" required>
+          <label for="confirm-password">Repita a nova senha</label>
+          <input id="confirm-password" type="password" minlength="8" maxlength="128"
+                 autocomplete="new-password" required>
+          <div class="alert alert-error hidden" id="change-password-error" role="alert"></div>
+          <p style="margin-top:18px">
+            <button class="btn-primary" id="change-password-submit" type="submit">Trocar senha</button>
+          </p>
+          <p class="muted small">Ao trocar, você continua conectado neste aparelho e a
+          sessão dos outros aparelhos é encerrada.</p>
+        </form>
       </div>
       <div class="card">
         <h2>Exportar</h2>
@@ -754,7 +778,7 @@ async function api(path, options) {
     if (state.token && path.indexOf("/login") === -1 && path.indexOf("/activate") === -1) {
       if (isLicenseError(response.status, message)) {
         logout("license", message);
-      } else if (response.status === 401) {
+      } else if (response.status === 401 && path.indexOf("/change-password") === -1) {
         logout("session");
       }
     }
@@ -1390,6 +1414,44 @@ function renderAccount() {
   }).join("");
 }
 
+async function submitChangePassword(event) {
+  event.preventDefault();
+  hideError("change-password-error");
+  var current = $("current-password").value;
+  var next = $("new-password").value;
+  if (next.length < 8) {
+    showError("change-password-error", "A nova senha precisa ter pelo menos 8 caracteres.");
+    return;
+  }
+  if (next !== $("confirm-password").value) {
+    showError("change-password-error", "A repetição não confere com a nova senha.");
+    return;
+  }
+  if (next === current) {
+    showError("change-password-error", "A nova senha precisa ser diferente da atual.");
+    return;
+  }
+  setBusy("change-password-submit", true, "Trocando…");
+  try {
+    var data = await api("/change-password", {
+      method: "POST",
+      body: { currentPassword: current, newPassword: next }
+    });
+    if (data && data.token) {
+      state.token = data.token;
+      try { localStorage.setItem(TOKEN_KEY, data.token); } catch (e) { /* sem armazenamento */ }
+    }
+    $("current-password").value = "";
+    $("new-password").value = "";
+    $("confirm-password").value = "";
+    appMessage("Senha alterada. Os outros aparelhos foram desconectados.", false);
+  } catch (e) {
+    if (state.token) showError("change-password-error", e.message);
+  } finally {
+    setBusy("change-password-submit", false);
+  }
+}
+
 async function exportCsv() {
   hideError("export-error");
   setBusy("export-csv", true, "Gerando arquivo…");
@@ -1534,6 +1596,7 @@ $("movement-lot").addEventListener("change", updateMovementHint);
 $("movement-item").addEventListener("change", loadMovementLots);
 $("movement-form").addEventListener("submit", submitMovementForm);
 $("user-form").addEventListener("submit", submitUserForm);
+$("change-password-form").addEventListener("submit", submitChangePassword);
 $("export-csv").addEventListener("click", exportCsv);
 $("logout").addEventListener("click", function () { logout("manual"); });
 
